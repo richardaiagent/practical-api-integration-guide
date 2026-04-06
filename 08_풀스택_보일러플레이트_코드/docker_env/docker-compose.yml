@@ -1,0 +1,32 @@
+version: "3.8"
+
+services:
+  # 1. PostgreSQL 데이터베이스
+  postgres:
+    image: postgres:15-alpine
+    container_name: saas_lite_db
+    environment:
+      POSTGRES_USER: ai_user
+      POSTGRES_PASSWORD: ai_password
+      POSTGRES_DB: saas_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql # 초기 테이블 셋업 스크립트 마운트
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai_user -d saas_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 2. Redis (상태 머신 브로커 및 캐싱 파이프라인)
+  redis:
+    image: redis:7-alpine
+    container_name: saas_lite_redis
+    ports:
+      - "6379:6379"
+    command: redis-server --save 60 1 --loglevel warning
+
+volumes:
+  postgres_data:
